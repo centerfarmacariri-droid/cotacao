@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotação Center Farma</title>
+<meta name="claude:search" content="Formulário de cotação de compras para representantes de distribuidoras de medicamentos. O representante abre o link recebido, informa o preço, o laboratório e alternativas de cada produto e envia a resposta pelo WhatsApp. Também mostra a resposta recebida e o pedido dos produtos que o fornecedor ganhou.">
+<style>
+:root{color-scheme:light;--verm:#c8102e;--verde:#0b7a55;--ok:#34c77b;--wa:#25d366;--bg:#f3f4f6;--card:#fff;--ink:#1f2622;--cinza:#6b7280;--borda:#e5e7eb;--azul:#eef2ff;--azulT:#3730a3;--lar:#fff7ed;--larT:#92400e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",Inter,Roboto,Arial,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:560px;margin:0 auto;padding:0 0 28px}
+.card{background:var(--card);margin:10px 12px;border-radius:14px;padding:13px 14px;border:1.5px solid var(--borda)}
+.m{color:var(--cinza);font-size:13px}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--verm);color:#fff;padding:16px 16px 14px}
+header h1{margin:0;font-size:20px;line-height:1.15}
+header p{margin:4px 0 0;font-size:13.5px;opacity:.92}
+</style>
+<header><h1 id="tit">Cotação</h1><p id="sub">Carregando…</p></header>
+<main id="app"></main>
+<style>
+.it.ok{border-color:var(--ok)}
+.it b.n{font-size:15px;display:block}
+.pd{margin-top:7px;font-size:13px;background:var(--azul);color:var(--azulT);border-radius:8px;padding:6px 9px}
+.row{display:flex;gap:8px;margin-top:10px;align-items:center}
+input[type=text],textarea{width:100%;border:1.5px solid #cfd5d2;border-radius:10px;padding:11px 11px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input.pr{font-weight:800;font-size:17px}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
+label.nt{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--cinza);white-space:nowrap;min-height:44px;cursor:pointer}
+label.nt{flex:none}
+label.nt input{flex:none;width:22px;min-width:22px;height:22px;accent-color:#1f2622}
+.row>input{flex:1}
+.lb{margin-top:9px;font-size:12.5px;color:var(--cinza)}
+.lb input{margin-top:4px;font-size:15px}
+.altb{margin-top:9px;background:none;border:1.5px dashed #f59e0b;color:var(--larT);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;width:100%;text-align:left}
+.alt{margin-top:9px;font-size:13.5px;background:var(--lar);border:1.5px dashed #f59e0b;border-radius:10px;padding:9px 10px;color:var(--larT)}
+.alt .row{margin-top:6px}
+.alt input{background:#fffdf8}
+.err{color:#b3261e;font-size:13px;font-weight:700;margin-top:6px}
+.prog{text-align:center;font-size:13.5px;color:var(--cinza);margin:12px}
+.big{display:block;width:calc(100% - 24px);margin:12px;border:0;border-radius:14px;padding:16px;font:inherit;font-size:17px;font-weight:800;text-align:center;cursor:pointer;text-decoration:none;min-height:52px}
+.wa{background:var(--wa);color:#000}
+.sec{background:#fff;color:var(--ink);border:1.5px solid var(--borda)}
+.dk{background:#1f2622;color:#fff}
+.ok-box{background:#e7f8ee;border:1.5px solid var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid #f0f1f3;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--cinza)}
+td.r,th.r{text-align:right;white-space:nowrap}
+</style>
+<script>
+{
+const app=document.getElementById('app'), $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const parseBR=v=>{ v=String(v||'').replace(/[^\d,.-]/g,''); if(v.includes(',')) v=v.replace(/\./g,'').replace(',','.'); const n=parseFloat(v); return isFinite(n)?n:0; };
+const B62='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+function b62enc(u){ let n=BigInt('0x01'+Array.from(u,b=>b.toString(16).padStart(2,'0')).join('')), s=''; while(n>0n){ s=B62[Number(n%62n)]+s; n/=62n; } return s; }
+function b62dec(s){ let n=0n; for(const ch of s){ const v=B62.indexOf(ch); if(v<0) throw new Error('b62'); n=n*62n+BigInt(v); } let h=n.toString(16); if(h.length%2) h='0'+h; return new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))).slice(1); }
+async function pack(o){ const b=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){ try{ const s=new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw')); return 'Y'+b62enc(new Uint8Array(await new Response(s).arrayBuffer())); }catch(e){} }
+  return 'X'+b62enc(b); }
+async function unpack(t){ t=String(t||'').trim(); const k=t[0]; let u;
+  if(k==='Y'||k==='X') u=b62dec(t.slice(1)); else u=new Uint8Array((t.slice(1).match(/../g)||[]).map(x=>parseInt(x,16)));
+  if(k==='Y'||k==='z'){ const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(s).text()); }
+  return JSON.parse(new TextDecoder().decode(u)); }
+// divide a lista em partes até cada link caber no limite do endereço público (~500 caracteres)
+const LIM_LINK=3500; // no GitHub Pages o link chega inteiro; só divide cotações muito grandes
+async function packPartes(base,lista,chave){
+  for(let k=1;k<=lista.length;k++){ const tam=Math.ceil(lista.length/k), partes=[];
+    for(let i=0;i<lista.length;i+=tam) partes.push(lista.slice(i,i+tam));
+    const cods=[]; let ok=true;
+    for(let j=0;j<partes.length;j++){ const c=await pack({...base,[chave]:partes[j],pt:[j+1,partes.length]}); if(c.length>LIM_LINK){ ok=false; break; } cods.push(c); }
+    if(ok) return cods; }
+  return [await pack({...base,[chave]:lista,pt:[1,1]})]; }
+const base=()=>location.href.split('#')[0];
+const store={get(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } },set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
+const ACE={q:'Qualquer laboratório',x:'Só este produto',l:'Laboratório'};
+
+function vazio(msg){ $('tit').textContent='Cotação'; $('sub').textContent=''; app.innerHTML=`<div class="card"><b>${esc(msg)}</b><p class="m">Peça à farmácia para enviar o link de novo pelo WhatsApp.</p></div>`; }
+
+/* ---------- formulário do representante ---------- */
+let C=null, R={}, rk='';
+function salvar(){ store.set(rk,R); try{ window.claude?.hot?.snapshot?.(()=>R); }catch(e){} }
+function form(){
+  $('tit').textContent=`${C.f||'Farmácia'} · ${C.cn||'Cotação'}`;
+  const pt=C.pt&&C.pt[1]>1?`Parte ${C.pt[0]} de ${C.pt[1]}`:'';
+  $('sub').textContent=[pt,C.cidade,C.ate?'responder até '+C.ate:''].filter(Boolean).join(' · ');
+  app.innerHTML=`<div class="card">Olá, <b>${esc(C.rn)}${C.rd?' ('+esc(C.rd)+')':''}</b> 👋<div class="m" style="margin-top:3px">Informe o <b>preço unitário</b> de cada item. Se não tiver, marque “não tenho” e, se quiser, ofereça outro produto.</div></div>
+  ${C.it.map(itemHTML).join('')}
+  <div class="card"><b>Prazo e condição de pagamento</b><textarea id="obs" rows="2" placeholder="ex.: entrega em 2 dias · 28 dias boleto" style="margin-top:7px">${esc(R.obs||'')}</textarea></div>
+  <div class="prog" id="prog"></div>
+  <button class="big wa" id="fim" type="button">📲 Concluir e enviar pelo WhatsApp</button>
+  <div id="saida"></div>`;
+  app.oninput=e=>{ const el=e.target, i=el.dataset.i; if(el.id==='obs'){ R.obs=el.value; salvar(); return; } if(i==null) return; const r=R[i]=R[i]||{};
+    r[el.dataset.k]=el.type==='checkbox'?el.checked:el.value; if(el.dataset.k==='nt'&&el.checked){ r.p=''; const p=app.querySelector(`[data-i="${i}"][data-k="p"]`); if(p) p.value=''; }
+    if(el.dataset.k==='p'&&el.value){ r.nt=false; const n=app.querySelector(`[data-i="${i}"][data-k="nt"]`); if(n) n.checked=false; }
+    salvar(); marcar(i); prog(); $('saida').innerHTML=''; };
+  app.onclick=e=>{ const b=e.target.closest('[data-alt]'); if(b){ const i=b.dataset.alt; (R[i]=R[i]||{}).alt=true; salvar(); b.outerHTML=altHTML(i); app.querySelector(`[data-i="${i}"][data-k="an"]`)?.focus(); } };
+  $('fim').onclick=concluir; C.it.forEach(x=>marcar(x.i)); prog();
+}
+function itemHTML(x){ const r=R[x.i]||{};
+  const ped=x.a==='l'?`Laboratório: <b>${esc(x.lb||'—')}</b>`:x.a==='x'?`Só este produto${x.l?' ('+esc(x.l)+')':''}`:ACE.q;
+  return `<div class="card it" id="it${x.i}"><b class="n">${esc(x.n)}</b><div class="m">${x.e?'EAN '+esc(x.e)+' · ':''}quantidade: <b>${esc(x.q)}</b></div>
+  <div class="pd">${ped}${x.o?' · <b>'+esc(x.o)+'</b>':''}</div>
+  <div class="row"><input type="text" class="pr" inputmode="decimal" placeholder="R$ 0,00" aria-label="Preço unitário de ${esc(x.n)}" data-i="${x.i}" data-k="p" value="${esc(r.p||'')}">
+  <label class="nt"><input type="checkbox" data-i="${x.i}" data-k="nt" ${r.nt?'checked':''}>não tenho</label></div>
+  <div class="lb">Laboratório / nome do produto ${x.a==='x'?'(opcional)':'*'}<input type="text" data-i="${x.i}" data-k="lab" value="${esc(r.lab||'')}" placeholder="${x.a==='x'&&x.l?esc(x.l):'ex.: Prati, EMS, Medley…'}"></div>
+  ${r.alt?altHTML(x.i):`<button type="button" class="altb" data-alt="${x.i}">＋ Tenho outro produto (outro laboratório ou similar)</button>`}
+  <div class="err" id="er${x.i}"></div></div>`; }
+function altHTML(i){ const r=R[i]||{}; return `<div class="alt">✓ <b>Tenho outro:</b><div class="row"><input type="text" style="flex:1.6" data-i="${i}" data-k="an" placeholder="nome / laboratório" value="${esc(r.an||'')}"><input type="text" inputmode="decimal" data-i="${i}" data-k="ap" placeholder="R$ 0,00" value="${esc(r.ap||'')}"></div></div>`; }
+function feito(x){ const r=R[x.i]||{}; return !!(r.nt||parseBR(r.p)>0||parseBR(r.ap)>0); }
+function marcar(i){ const x=C.it.find(y=>String(y.i)===String(i)); const el=$('it'+i); if(x&&el) el.classList.toggle('ok',feito(x)); }
+function prog(){ const n=C.it.filter(feito).length; $('prog').textContent=`${n} de ${C.it.length} itens respondidos`; }
+async function concluir(){
+  let ok=true, prim=null;
+  for(const x of C.it){ const r=R[x.i]||{}, er=$('er'+x.i); let m='';
+    const p=parseBR(r.p);
+    if(p>0&&x.a!=='x'&&!String(r.lab||'').trim()) m='Informe o laboratório ou o nome do produto.';
+    if(r.alt&&String(r.an||'').trim()&&!(parseBR(r.ap)>0)) m='Informe o preço do outro produto.';
+    er.textContent=m; if(m){ ok=false; prim=prim||er; } }
+  if(!ok){ prim.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  const n=C.it.filter(feito).length;
+  if(!n){ $('saida').innerHTML='<div class="card err">Preencha pelo menos um item.</div>'; return; }
+  const it=C.it.map(x=>{ const r=R[x.i]||{}; return [x.i,parseBR(r.p),String(r.lab||'').trim(),r.nt?1:0,r.alt?String(r.an||'').trim():'',r.alt?parseBR(r.ap):0]; }).filter(a=>a[1]>0||a[3]||a[5]>0);
+  const cods=await packPartes({v:1,t:'r',cid:C.cid,cn:C.cn,rid:C.rid,rn:C.rn,rd:C.rd,em:Date.now(),obs:String(R.obs||'').trim(),cp:C.pt||[1,1]},it,'it');
+  const links=cods.map(c=>base()+'#r'+c), pt=C.pt&&C.pt[1]>1?` (parte ${C.pt[0]} de ${C.pt[1]})`:'';
+  const txt=`${C.cn||'Cotação'}${pt} – ${C.rn}${C.rd?' ('+C.rd+')':''}: ${n} de ${C.it.length} itens.\n`+(links.length===1?`Resposta: ${links[0]}`:links.map((l,i)=>`Resposta ${i+1}/${links.length}: ${l}`).join('\n'));
+  const wa=`https://wa.me/${String(C.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
+  $('saida').innerHTML=`<div class="card ok-box"><b>Pronto! Agora toque no botão verde para enviar.</b><div class="m">O WhatsApp abre com a mensagem pronta${C.wa?' para a farmácia':''}. É só enviar.</div></div>
+    <a class="big wa" href="${esc(wa)}" target="_blank" rel="noopener">📲 Enviar resposta pelo WhatsApp</a>
+    <button class="big sec" type="button" id="cp">Copiar a resposta (se o WhatsApp não abrir)</button>${C.wa?`<p class="prog">WhatsApp da farmácia: ${esc(C.wa)}</p>`:''}`;
+  $('cp').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $('cp').textContent='✓ Copiado — cole na conversa com a farmácia'; }catch(e){ $('cp').textContent='Não deu para copiar: segure o dedo no botão verde e copie o link'; } };
+  $('saida').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- resposta recebida (farmácia) ---------- */
+function verResposta(D,codigo){
+  const pt=[D.cp&&D.cp[1]>1?`parte ${D.cp[0]} de ${D.cp[1]}`:'',D.pt&&D.pt[1]>1?`link ${D.pt[0]} de ${D.pt[1]}`:''].filter(Boolean).join(', ');
+  $('tit').textContent=`Resposta de ${D.rn}`; $('sub').textContent=`${D.rd||''}${D.rd?' · ':''}${D.cn||'Cotação'}${pt?' ('+pt+')':''} · ${new Date(D.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
+  const imp='http://localhost:8766/#cotresp-'+codigo;
+  app.innerHTML=`<div class="card ok-box"><b>Cotação respondida: ${D.it.filter(a=>a[1]>0).length} preços${D.it.some(a=>a[5]>0)?` e ${D.it.filter(a=>a[5]>0).length} alternativa(s)`:''}.</b><div class="m">No computador da farmácia, toque em “Importar no Painel”. A resposta entra sozinha na cotação.</div></div>
+  <a class="big dk" href="${esc(imp)}" target="_blank" rel="noopener">📥 Importar no Painel</a>
+  <button class="big sec" type="button" id="cp">Copiar o código da resposta</button>
+  <div class="card"><b>Prazo / pagamento:</b> ${esc(D.obs||'—')}</div>
+  <p class="prog">Se o botão não abrir o painel, copie o código e cole em Compras → Cotações → “Colar resposta”.</p>`;
+  $('cp').onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href); $('cp').textContent='✓ Copiado'; }catch(e){ $('cp').textContent='Copie o endereço desta página'; } };
+}
+/* ---------- pedido para o fornecedor ---------- */
+function verPedido(D){
+  $('tit').textContent=`Pedido ${D.f||''}`; $('sub').textContent=`${D.cn||''} · ${D.rn}${D.rd?' ('+D.rd+')':''}`;
+  const tot=D.it.reduce((a,x)=>a+x[2]*x[3],0);
+  app.innerHTML=`<div class="card">Olá, <b>${esc(D.rn)}</b>! Estes são os produtos que você <b>ganhou</b> na cotação. Pode faturar:</div>
+  <div class="card"><table><thead><tr><th>Produto</th><th class="r">Qtd.</th><th class="r">Preço</th><th class="r">Total</th></tr></thead><tbody>${
+    D.it.map(x=>`<tr><td><b>${esc(x[0])}</b>${x[1]?`<div class="m">${esc(x[1])}</div>`:''}</td><td class="r">${esc(x[2])}</td><td class="r">${brl(x[3])}</td><td class="r">${brl(x[2]*x[3])}</td></tr>`).join('')}
+    <tr><td colspan="3"><b>Total do pedido</b></td><td class="r"><b>${brl(tot)}</b></td></tr></tbody></table></div>
+  ${D.obs?`<div class="card"><b>Condição combinada:</b> ${esc(D.obs)}</div>`:''}
+  <p class="prog">${esc(D.f||'')} agradece! 🙏</p>`;
+}
+
+async function iniciar(){
+  const h=location.hash.slice(1);
+  if(!h) return vazio('Este link de cotação está incompleto.');
+  let D; try{ D=await unpack(h.slice(1)); }catch(e){ return vazio('Não foi possível ler este link de cotação.'); }
+  const tipo=h[0];
+  if(tipo==='c'){ D.f=D.f||'Center Farma'; if(D.cidade==null) D.cidade='Juazeiro do Norte – CE'; C=D; rk='cot_'+C.cid+'_'+C.rid+'_'+((C.pt&&C.pt[0])||1); R=store.get(rk)||{};
+    const boot=d=>{ if(d&&typeof d==='object'&&Object.keys(d).length) R=Object.assign({},R,d); form(); };
+    try{ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data); }catch(e){ boot(null); } }
+  else if(tipo==='r') verResposta(D,h.slice(1));
+  else if(tipo==='p'){ D.f=D.f||'Center Farma'; verPedido(D); }
+  else vazio('Link de cotação desconhecido.');
+}
+addEventListener('hashchange',iniciar);
+iniciar();
+}
+</script>
+</body>
+</html>
