@@ -91,16 +91,18 @@ function form(){
   $('tit').textContent=`${C.f||'Farmácia'} · ${C.cn||'Cotação'}`;
   const pt=C.pt&&C.pt[1]>1?`Parte ${C.pt[0]} de ${C.pt[1]}`:'';
   $('sub').textContent=[pt,C.cidade,C.ate?'responder até '+C.ate:''].filter(Boolean).join(' · ');
-  app.innerHTML=`<div class="card">Olá, <b>${esc(C.rn)}${C.rd?' ('+esc(C.rd)+')':''}</b> 👋<div class="m" style="margin-top:3px">Informe o <b>preço unitário</b> de cada item. Se não tiver, marque “não tenho” e, se quiser, ofereça outro produto.</div></div>
+  const soNum=/^[\d\s()+-]{8,}$/.test(String(C.rn||'')); // nome cadastrado como telefone: não mostra o número
+  app.innerHTML=`<div class="card"><div style="font-size:17px">Olá${soNum?'':', <b>'+esc(String(C.rn).split(' ')[0])+'</b>'}! 👋</div>${C.rd||(!soNum&&String(C.rn).includes(' '))?`<div class="m" style="margin-top:2px">${!soNum&&String(C.rn).includes(' ')?esc(C.rn):''}${!soNum&&String(C.rn).includes(' ')&&C.rd?' · ':''}${C.rd?esc(C.rd):''}</div>`:''}<div class="m" style="margin-top:6px">Informe o <b>preço unitário</b> de cada item. Se não tiver, marque “não tenho” e, se quiser, ofereça outro produto.</div></div>
   ${C.it.map(itemHTML).join('')}
   <div class="card"><b>Prazo e condição de pagamento</b><textarea id="obs" rows="2" placeholder="ex.: entrega em 2 dias · 28 dias boleto" style="margin-top:7px">${esc(R.obs||'')}</textarea></div>
   <div class="prog" id="prog"></div>
-  <button class="big wa" id="fim" type="button">📲 Concluir e enviar pelo WhatsApp</button>
+  <button class="big wa" id="fim" type="button">📲 Enviar cotação pelo WhatsApp</button>
   <div id="saida"></div>`;
-  app.oninput=e=>{ const el=e.target, i=el.dataset.i; if(el.id==='obs'){ R.obs=el.value; salvar(); return; } if(i==null) return; const r=R[i]=R[i]||{};
+  app.oninput=e=>{ const el=e.target, i=el.dataset.i; if(el.id==='obs'){ R.obs=el.value; salvar(); $('saida').innerHTML=''; $('fim').hidden=false; return; } if(i==null) return; const r=R[i]=R[i]||{};
+    if(el.dataset.k==='p'||el.dataset.k==='ap') mascara(el); // dinheiro: os centavos se preenchem sozinhos
     r[el.dataset.k]=el.type==='checkbox'?el.checked:el.value; if(el.dataset.k==='nt'&&el.checked){ r.p=''; const p=app.querySelector(`[data-i="${i}"][data-k="p"]`); if(p) p.value=''; }
     if(el.dataset.k==='p'&&el.value){ r.nt=false; const n=app.querySelector(`[data-i="${i}"][data-k="nt"]`); if(n) n.checked=false; }
-    salvar(); marcar(i); prog(); $('saida').innerHTML=''; };
+    salvar(); marcar(i); prog(); $('saida').innerHTML=''; $('fim').hidden=false; };
   app.onclick=e=>{ const b=e.target.closest('[data-alt]'); if(b){ const i=b.dataset.alt; (R[i]=R[i]||{}).alt=true; salvar(); b.outerHTML=altHTML(i); app.querySelector(`[data-i="${i}"][data-k="an"]`)?.focus(); } };
   $('fim').onclick=concluir; C.it.forEach(x=>marcar(x.i)); prog();
 }
@@ -108,12 +110,13 @@ function itemHTML(x){ const r=R[x.i]||{};
   const ped=x.a==='l'?`Laboratório: <b>${esc(x.lb||'—')}</b>`:x.a==='x'?`Só este produto${x.l?' ('+esc(x.l)+')':''}`:ACE.q;
   return `<div class="card it" id="it${x.i}"><b class="n">${esc(x.n)}</b><div class="m">${x.e?'EAN '+esc(x.e)+' · ':''}quantidade: <b>${esc(x.q)}</b></div>
   <div class="pd">${ped}${x.o?' · <b>'+esc(x.o)+'</b>':''}</div>
-  <div class="row"><input type="text" class="pr" inputmode="decimal" placeholder="R$ 0,00" aria-label="Preço unitário de ${esc(x.n)}" data-i="${x.i}" data-k="p" value="${esc(r.p||'')}">
+  <div class="row"><input type="text" class="pr" inputmode="numeric" placeholder="R$ 0,00" aria-label="Preço unitário de ${esc(x.n)}" data-i="${x.i}" data-k="p" value="${esc(r.p||'')}">
   <label class="nt"><input type="checkbox" data-i="${x.i}" data-k="nt" ${r.nt?'checked':''}>não tenho</label></div>
   <div class="lb">Laboratório / nome do produto ${x.a==='x'?'(opcional)':'*'}<input type="text" data-i="${x.i}" data-k="lab" value="${esc(r.lab||'')}" placeholder="${x.a==='x'&&x.l?esc(x.l):'ex.: Prati, EMS, Medley…'}"></div>
   ${r.alt?altHTML(x.i):`<button type="button" class="altb" data-alt="${x.i}">＋ Tenho outro produto (outro laboratório ou similar)</button>`}
   <div class="err" id="er${x.i}"></div></div>`; }
-function altHTML(i){ const r=R[i]||{}; return `<div class="alt">✓ <b>Tenho outro:</b><div class="row"><input type="text" style="flex:1.6" data-i="${i}" data-k="an" placeholder="nome / laboratório" value="${esc(r.an||'')}"><input type="text" inputmode="decimal" data-i="${i}" data-k="ap" placeholder="R$ 0,00" value="${esc(r.ap||'')}"></div></div>`; }
+function altHTML(i){ const r=R[i]||{}; return `<div class="alt">✓ <b>Tenho outro:</b><div class="row"><input type="text" style="flex:1.6" data-i="${i}" data-k="an" placeholder="nome / laboratório" value="${esc(r.an||'')}"><input type="text" inputmode="numeric" data-i="${i}" data-k="ap" placeholder="R$ 0,00" value="${esc(r.ap||'')}"></div></div>`; }
+function mascara(el){ const d=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9); el.value=d?brl(parseInt(d,10)/100):''; try{ el.setSelectionRange(el.value.length,el.value.length); }catch(e){} }
 function feito(x){ const r=R[x.i]||{}; return !!(r.nt||parseBR(r.p)>0||parseBR(r.ap)>0); }
 function marcar(i){ const x=C.it.find(y=>String(y.i)===String(i)); const el=$('it'+i); if(x&&el) el.classList.toggle('ok',feito(x)); }
 function prog(){ const n=C.it.filter(feito).length; $('prog').textContent=`${n} de ${C.it.length} itens respondidos`; }
@@ -132,11 +135,13 @@ async function concluir(){
   const links=cods.map(c=>base()+'#r'+c), pt=C.pt&&C.pt[1]>1?` (parte ${C.pt[0]} de ${C.pt[1]})`:'';
   const txt=`${C.cn||'Cotação'}${pt} – ${C.rn}${C.rd?' ('+C.rd+')':''}: ${n} de ${C.it.length} itens.\n`+(links.length===1?`Resposta: ${links[0]}`:links.map((l,i)=>`Resposta ${i+1}/${links.length}: ${l}`).join('\n'));
   const wa=`https://wa.me/${String(C.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
-  $('saida').innerHTML=`<div class="card ok-box"><b>Pronto! Agora toque no botão verde para enviar.</b><div class="m">O WhatsApp abre com a mensagem pronta${C.wa?' para a farmácia':''}. É só enviar.</div></div>
-    <a class="big wa" href="${esc(wa)}" target="_blank" rel="noopener">📲 Enviar resposta pelo WhatsApp</a>
+  $('fim').hidden=true; // um botão só: o WhatsApp abre sozinho; os de baixo ficam só de reserva
+  $('saida').innerHTML=`<div class="card ok-box"><b>✓ Cotação pronta! Abrindo o WhatsApp…</b><div class="m">A mensagem já vai escrita${C.wa?' para a farmácia':''}: é só tocar em enviar. Se o WhatsApp não abrir sozinho, use o botão abaixo.</div></div>
+    <a class="big wa" href="${esc(wa)}" target="_blank" rel="noopener">📲 Abrir o WhatsApp de novo</a>
     <button class="big sec" type="button" id="cp">Copiar a resposta (se o WhatsApp não abrir)</button>${C.wa?`<p class="prog">WhatsApp da farmácia: ${esc(C.wa)}</p>`:''}`;
   $('cp').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $('cp').textContent='✓ Copiado — cole na conversa com a farmácia'; }catch(e){ $('cp').textContent='Não deu para copiar: segure o dedo no botão verde e copie o link'; } };
   $('saida').scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>{ try{ location.href=wa; }catch(e){} },400);
 }
 
 /* ---------- resposta recebida (farmácia) ---------- */
