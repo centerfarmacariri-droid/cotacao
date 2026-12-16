@@ -26,6 +26,9 @@ header p{margin:4px 0 0;font-size:13.5px;opacity:.92}
 <style>
 .it.ok{border-color:var(--ok)}
 .it b.n{font-size:15px;display:block}
+.eanb{display:inline-flex;align-items:center;gap:6px;margin-top:7px;border:1.5px solid #cfd5d2;background:#f8faf9;border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);min-height:40px}
+.eanb b{font-family:ui-monospace,Consolas,monospace;font-size:15px;letter-spacing:.03em}
+.eanb span{font-size:12px;color:var(--verde);font-weight:700}
 .pd{margin-top:7px;font-size:13px;background:var(--azul);color:var(--azulT);border-radius:8px;padding:6px 9px}
 .row{display:flex;gap:8px;margin-top:10px;align-items:center}
 input[type=text],textarea{width:100%;border:1.5px solid #cfd5d2;border-radius:10px;padding:11px 11px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
@@ -103,12 +106,12 @@ function form(){
     r[el.dataset.k]=el.type==='checkbox'?el.checked:el.value; if(el.dataset.k==='nt'&&el.checked){ r.p=''; const p=app.querySelector(`[data-i="${i}"][data-k="p"]`); if(p) p.value=''; }
     if(el.dataset.k==='p'&&el.value){ r.nt=false; const n=app.querySelector(`[data-i="${i}"][data-k="nt"]`); if(n) n.checked=false; }
     salvar(); marcar(i); prog(); $('saida').innerHTML=''; $('fim').hidden=false; };
-  app.onclick=e=>{ const b=e.target.closest('[data-alt]'); if(b){ const i=b.dataset.alt; (R[i]=R[i]||{}).alt=true; salvar(); b.outerHTML=altHTML(i); app.querySelector(`[data-i="${i}"][data-k="an"]`)?.focus(); } };
+  app.onclick=e=>{ const cp=e.target.closest('[data-copy]'); if(cp){ copiar(cp); return; } const b=e.target.closest('[data-alt]'); if(b){ const i=b.dataset.alt; (R[i]=R[i]||{}).alt=true; salvar(); b.outerHTML=altHTML(i); app.querySelector(`[data-i="${i}"][data-k="an"]`)?.focus(); } };
   $('fim').onclick=concluir; C.it.forEach(x=>marcar(x.i)); prog();
 }
 function itemHTML(x){ const r=R[x.i]||{};
   const ped=x.a==='l'?`Laboratório: <b>${esc(x.lb||'—')}</b>`:x.a==='x'?`Só este produto${x.l?' ('+esc(x.l)+')':''}`:ACE.q;
-  return `<div class="card it" id="it${x.i}"><b class="n">${esc(x.n)}</b><div class="m">${x.e?'EAN '+esc(x.e)+' · ':''}quantidade: <b>${esc(x.q)}</b></div>
+  return `<div class="card it" id="it${x.i}"><b class="n">${esc(x.n)}</b><div class="m">quantidade: <b>${esc(x.q)}</b></div>${x.e?`<button type="button" class="eanb" data-copy="${esc(x.e)}" title="Toque para copiar o EAN">EAN <b>${esc(x.e)}</b> <span>📋 copiar</span></button>`:''}
   <div class="pd">${ped}${x.o?' · <b>'+esc(x.o)+'</b>':''}</div>
   <div class="row"><input type="text" class="pr" inputmode="numeric" placeholder="R$ 0,00" aria-label="Preço unitário de ${esc(x.n)}" data-i="${x.i}" data-k="p" value="${esc(r.p||'')}">
   <label class="nt"><input type="checkbox" data-i="${x.i}" data-k="nt" ${r.nt?'checked':''}>não tenho</label></div>
@@ -116,6 +119,7 @@ function itemHTML(x){ const r=R[x.i]||{};
   ${r.alt?altHTML(x.i):`<button type="button" class="altb" data-alt="${x.i}">＋ Tenho outro produto (outro laboratório ou similar)</button>`}
   <div class="err" id="er${x.i}"></div></div>`; }
 function altHTML(i){ const r=R[i]||{}; return `<div class="alt">✓ <b>Tenho outro:</b><div class="row"><input type="text" style="flex:1.6" data-i="${i}" data-k="an" placeholder="nome / laboratório" value="${esc(r.an||'')}"><input type="text" inputmode="numeric" data-i="${i}" data-k="ap" placeholder="R$ 0,00" value="${esc(r.ap||'')}"></div></div>`; }
+async function copiar(b){ const sp=b.querySelector('span'); try{ await navigator.clipboard.writeText(b.dataset.copy); if(sp) sp.textContent='✓ copiado'; }catch(e){ const r=document.createRange(); r.selectNode(b.querySelector('b')||b); getSelection().removeAllRanges(); getSelection().addRange(r); if(sp) sp.textContent='selecionado: copie'; } setTimeout(()=>{ if(sp) sp.textContent='📋 copiar'; },2000); }
 function mascara(el){ const d=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9); el.value=d?brl(parseInt(d,10)/100):''; try{ el.setSelectionRange(el.value.length,el.value.length); }catch(e){} }
 function feito(x){ const r=R[x.i]||{}; return !!(r.nt||parseBR(r.p)>0||parseBR(r.ap)>0); }
 function marcar(i){ const x=C.it.find(y=>String(y.i)===String(i)); const el=$('it'+i); if(x&&el) el.classList.toggle('ok',feito(x)); }
@@ -162,7 +166,7 @@ function verPedido(D){
   const tot=D.it.reduce((a,x)=>a+x[2]*x[3],0);
   app.innerHTML=`<div class="card">Olá, <b>${esc(D.rn)}</b>! Estes são os produtos que você <b>ganhou</b> na cotação. Pode faturar:</div>
   <div class="card"><table><thead><tr><th>Produto</th><th class="r">Qtd.</th><th class="r">Preço</th><th class="r">Total</th></tr></thead><tbody>${
-    D.it.map(x=>`<tr><td><b>${esc(x[0])}</b>${x[1]?`<div class="m">${esc(x[1])}</div>`:''}</td><td class="r">${esc(x[2])}</td><td class="r">${brl(x[3])}</td><td class="r">${brl(x[2]*x[3])}</td></tr>`).join('')}
+    D.it.map(x=>`<tr><td><b>${esc(x[0])}</b>${x[1]||x[4]?`<div class="m">${[x[4]?'EAN '+esc(x[4]):'',x[1]?esc(x[1]):''].filter(Boolean).join(' · ')}</div>`:''}</td><td class="r">${esc(x[2])}</td><td class="r">${brl(x[3])}</td><td class="r">${brl(x[2]*x[3])}</td></tr>`).join('')}
     <tr><td colspan="3"><b>Total do pedido</b></td><td class="r"><b>${brl(tot)}</b></td></tr></tbody></table></div>
   ${D.obs?`<div class="card"><b>Condição combinada:</b> ${esc(D.obs)}</div>`:''}
   <p class="prog">${esc(D.f||'')} agradece! 🙏</p>`;
