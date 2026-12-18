@@ -95,10 +95,11 @@ function form(){
   const pt=C.pt&&C.pt[1]>1?`Parte ${C.pt[0]} de ${C.pt[1]}`:'';
   $('sub').textContent=[pt,C.cidade,C.ate?'responder até '+C.ate:''].filter(Boolean).join(' · ');
   const soNum=/^[\d\s()+-]{8,}$/.test(String(C.rn||'')); // nome cadastrado como telefone: não mostra o número
-  app.innerHTML=`<div class="card"><div style="font-size:17px">Olá${soNum?'':', <b>'+esc(String(C.rn).split(' ')[0])+'</b>'}! 👋</div>${C.rd||(!soNum&&String(C.rn).includes(' '))?`<div class="m" style="margin-top:2px">${!soNum&&String(C.rn).includes(' ')?esc(C.rn):''}${!soNum&&String(C.rn).includes(' ')&&C.rd?' · ':''}${C.rd?esc(C.rd):''}</div>`:''}<div class="m" style="margin-top:6px">Informe o <b>preço unitário</b> de cada item. Se não tiver, marque “não tenho” e, se quiser, ofereça outro produto.</div></div>
+  app.innerHTML=`<div class="card"><div style="font-size:17px">Olá${soNum?'':', <b>'+esc(String(C.rn).split(' ')[0])+'</b>'}! 👋</div>${C.rd||(!soNum&&String(C.rn).includes(' '))?`<div class="m" style="margin-top:2px">${!soNum&&String(C.rn).includes(' ')?esc(C.rn):''}${!soNum&&String(C.rn).includes(' ')&&C.rd?' · ':''}${C.rd?esc(C.rd):''}</div>`:''}<div style="margin-top:8px;font-size:14px"><b>Como responder:</b><ol style="margin:6px 0 0;padding-left:20px"><li>Em cada item, informe o <b>preço unitário</b> e o <b>laboratório</b>. Se não tiver, marque “não tenho”. Se quiser, ofereça outro produto.</li><li>No final, preencha o <b>prazo e a condição de pagamento</b>.</li><li>Toque em <b>Enviar cotação pelo WhatsApp</b> e <b>envie a mensagem que abrir</b>, sem apagar o link.</li></ol></div><div class="m" style="margin-top:8px">⚠️ A farmácia só recebe sua resposta quando você envia essa mensagem. Pode parar e continuar depois neste mesmo aparelho e navegador.</div></div>
   ${C.it.map(itemHTML).join('')}
   <div class="card"><b>Prazo e condição de pagamento</b><textarea id="obs" rows="2" placeholder="ex.: entrega em 2 dias · 28 dias boleto" style="margin-top:7px">${esc(R.obs||'')}</textarea></div>
   <div class="prog" id="prog"></div>
+  <p class="prog" style="margin-top:0">Sua resposta só chega à farmácia depois que você <b>enviar a mensagem no WhatsApp</b>.</p>
   <button class="big wa" id="fim" type="button">📲 Enviar cotação pelo WhatsApp</button>
   <div id="saida"></div>`;
   app.oninput=e=>{ const el=e.target, i=el.dataset.i; if(el.id==='obs'){ R.obs=el.value; salvar(); $('saida').innerHTML=''; $('fim').hidden=false; return; } if(i==null) return; const r=R[i]=R[i]||{};
@@ -140,7 +141,7 @@ async function concluir(){
   const txt=`${C.cn||'Cotação'}${pt} – ${C.rn}${C.rd?' ('+C.rd+')':''}: ${n} de ${C.it.length} itens.\n`+(links.length===1?`Resposta: ${links[0]}`:links.map((l,i)=>`Resposta ${i+1}/${links.length}: ${l}`).join('\n'));
   const wa=`https://wa.me/${String(C.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
   $('fim').hidden=true; // um botão só: o WhatsApp abre sozinho; os de baixo ficam só de reserva
-  $('saida').innerHTML=`<div class="card ok-box"><b>✓ Cotação pronta! Abrindo o WhatsApp…</b><div class="m">A mensagem já vai escrita${C.wa?' para a farmácia':''}: é só tocar em enviar. Se o WhatsApp não abrir sozinho, use o botão abaixo.</div></div>
+  $('saida').innerHTML=`<div class="card ok-box"><b>✓ Cotação pronta! Abrindo o WhatsApp…</b><div class="m">A mensagem já vai escrita${C.wa?' para a farmácia':''}: é só tocar em enviar, <b>sem apagar o link</b> (ele é a sua resposta).${C.pt&&C.pt[1]>1?' Depois responda também as outras partes da cotação.':''} Se o WhatsApp não abrir sozinho, use o botão abaixo.</div></div>
     <a class="big wa" href="${esc(wa)}" target="_blank" rel="noopener">📲 Abrir o WhatsApp de novo</a>
     <button class="big sec" type="button" id="cp">Copiar a resposta (se o WhatsApp não abrir)</button>${C.wa?`<p class="prog">WhatsApp da farmácia: ${esc(C.wa)}</p>`:''}`;
   $('cp').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $('cp').textContent='✓ Copiado — cole na conversa com a farmácia'; }catch(e){ $('cp').textContent='Não deu para copiar: segure o dedo no botão verde e copie o link'; } };
