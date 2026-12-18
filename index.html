@@ -119,7 +119,7 @@ function prazo(){ const el=$('prazo'); if(!el||!C||!C.at) return; const falta=C.
   el.innerHTML=`<div class="card" style="border-color:${urg?'#f59e0b':'#93c5fd'};background:${urg?'#fff7ed':'#eff6ff'};color:${urg?'#92400e':'#1e3a8a'}"><b>⏰ Faltam ${txt}</b> para o prazo <span style="white-space:nowrap">(até ${esc(quando)})</span></div>`; }
 function itemHTML(x){ const r=R[x.i]||{};
   const ped=x.a==='l'?`Laboratório: <b>${esc(x.lb||'—')}</b>`:x.a==='x'?`Só este produto${x.l?' ('+esc(x.l)+')':''}`:ACE.q;
-  return `<div class="card it" id="it${x.i}"><b class="n">${esc(x.n)}</b><div class="m">quantidade: <b>${esc(x.q)}</b></div>${x.e?`<button type="button" class="eanb" data-copy="${esc(x.e)}" title="Toque para copiar o EAN">EAN <b>${esc(x.e)}</b> <span>📋 copiar</span></button>`:''}
+  return `<div class="card it" id="it${x.i}"><b class="n">${esc(x.n)}</b>${x.q!=null&&x.q!==''?`<div class="m">quantidade: <b>${esc(x.q)}</b></div>`:''}${x.e?`<button type="button" class="eanb" data-copy="${esc(x.e)}" title="Toque para copiar o EAN">EAN <b>${esc(x.e)}</b> <span>📋 copiar</span></button>`:''}
   <div class="pd">${ped}${x.o?' · <b>'+esc(x.o)+'</b>':''}</div>
   <div class="row"><input type="text" class="pr" inputmode="numeric" placeholder="R$ 0,00" aria-label="Preço unitário de ${esc(x.n)}" data-i="${x.i}" data-k="p" value="${esc(r.p||'')}">
   <label class="nt"><input type="checkbox" data-i="${x.i}" data-k="nt" ${r.nt?'checked':''}>não tenho</label></div>
