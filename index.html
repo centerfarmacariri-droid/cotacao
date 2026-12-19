@@ -95,14 +95,18 @@ function form(){
   const pt=C.pt&&C.pt[1]>1?`Parte ${C.pt[0]} de ${C.pt[1]}`:'';
   $('sub').textContent=[pt,C.cidade,C.ate?'responder até '+C.ate:''].filter(Boolean).join(' · ');
   const soNum=/^[\d\s()+-]{8,}$/.test(String(C.rn||'')); // nome cadastrado como telefone: não mostra o número
-  app.innerHTML=`<div id="prazo"></div><div class="card"><div style="font-size:17px">Olá${soNum?'':', <b>'+esc(String(C.rn).split(' ')[0])+'</b>'}! 👋</div>${C.rd||(!soNum&&String(C.rn).includes(' '))?`<div class="m" style="margin-top:2px">${!soNum&&String(C.rn).includes(' ')?esc(C.rn):''}${!soNum&&String(C.rn).includes(' ')&&C.rd?' · ':''}${C.rd?esc(C.rd):''}</div>`:''}<div style="margin-top:8px;font-size:14px"><b>Como responder:</b><ol style="margin:6px 0 0;padding-left:20px"><li>Em cada item, informe o <b>preço unitário</b> e o <b>laboratório</b>. Se não tiver, marque “não tenho”. Se quiser, ofereça outro produto.</li><li>No final, preencha o <b>prazo e a condição de pagamento</b>.</li><li>Toque em <b>Enviar cotação pelo WhatsApp</b> e <b>envie a mensagem que abrir</b>, sem apagar o link.</li></ol></div><div class="m" style="margin-top:8px">⚠️ A farmácia só recebe sua resposta quando você envia essa mensagem. Pode parar e continuar depois neste mesmo aparelho e navegador.</div></div>
+  app.innerHTML=`<div id="prazo"></div><div class="card"><div style="font-size:17px">Olá${soNum?'':', <b>'+esc(String(C.rn).split(' ')[0])+'</b>'}! 👋</div>${C.rd||(!soNum&&String(C.rn).includes(' '))?`<div class="m" style="margin-top:2px">${!soNum&&String(C.rn).includes(' ')?esc(C.rn):''}${!soNum&&String(C.rn).includes(' ')&&C.rd?' · ':''}${C.rd?esc(C.rd):''}</div>`:''}<div style="margin-top:8px;font-size:14px"><b>Como responder:</b><ol style="margin:6px 0 0;padding-left:20px"><li>Em cada item, informe o <b>preço unitário</b> e o <b>laboratório</b>. Se não tiver, marque “não tenho”. Se quiser, ofereça outro produto.</li><li>No final, preencha o <b>prazo de entrega, o pagamento e o pedido mínimo</b>.</li><li>Toque em <b>Enviar cotação pelo WhatsApp</b> e <b>envie a mensagem que abrir</b>, sem apagar o link.</li></ol></div><div class="m" style="margin-top:8px">⚠️ A farmácia só recebe sua resposta quando você envia essa mensagem. Pode parar e continuar depois neste mesmo aparelho e navegador.</div></div>
   ${C.it.map(itemHTML).join('')}
-  <div class="card"><b>Prazo e condição de pagamento</b><textarea id="obs" rows="2" placeholder="ex.: entrega em 2 dias · 28 dias boleto" style="margin-top:7px">${esc(R.obs||'')}</textarea></div>
+  <div class="card"><b>Condições do pedido</b>
+<div class="lb">Prazo de entrega<select id="pe" style="width:100%;margin-top:4px;padding:9px;font-size:16px;border:1px solid #cbd5e1;border-radius:8px">${['','mesmo dia','1 dia','2 dias','3 dias','5 dias','7 dias','mais de 7 dias'].map(o=>`<option value="${o}" ${R.pe===o?'selected':''}>${o||'— escolha —'}</option>`).join('')}</select></div>
+<div class="lb">Pagamento<input id="pg" list="pgl" value="${esc(R.pg||'')}" placeholder="ex.: 28 dias boleto"><datalist id="pgl"><option>à vista</option><option>7 dias</option><option>14 dias</option><option>21 dias</option><option>28 dias boleto</option><option>28/35/42 dias</option><option>30 dias</option></datalist></div>
+<div class="lb">Pedido mínimo (R$) — deixe vazio se não tem<input id="pm" inputmode="numeric" placeholder="R$ 0,00" value="${esc(R.pm||'')}"></div>
+<div class="lb">Observação (opcional)<textarea id="obs" rows="2" placeholder="ex.: entrega na terça">${esc(R.obs||'')}</textarea></div></div>
   <div class="prog" id="prog"></div>
   <p class="prog" style="margin-top:0">Sua resposta só chega à farmácia depois que você <b>enviar a mensagem no WhatsApp</b>.</p>
   <button class="big wa" id="fim" type="button">📲 Enviar cotação pelo WhatsApp</button>
   <div id="saida"></div>`;
-  app.oninput=e=>{ const el=e.target, i=el.dataset.i; if(el.id==='obs'){ R.obs=el.value; salvar(); $('saida').innerHTML=''; $('fim').hidden=false; return; } if(i==null) return; const r=R[i]=R[i]||{};
+  app.oninput=e=>{ const el=e.target, i=el.dataset.i; if(el.id==='obs'||el.id==='pe'||el.id==='pg'||el.id==='pm'){ if(el.id==='pm') mascara(el); R[el.id]=el.value; salvar(); $('saida').innerHTML=''; $('fim').hidden=false; return; } if(i==null) return; const r=R[i]=R[i]||{};
     if(el.dataset.k==='p'||el.dataset.k==='ap') mascara(el); // dinheiro: os centavos se preenchem sozinhos
     r[el.dataset.k]=el.type==='checkbox'?el.checked:el.value; if(el.dataset.k==='nt'&&el.checked){ r.p=''; const p=app.querySelector(`[data-i="${i}"][data-k="p"]`); if(p) p.value=''; }
     if(el.dataset.k==='p'&&el.value){ r.nt=false; const n=app.querySelector(`[data-i="${i}"][data-k="nt"]`); if(n) n.checked=false; }
@@ -113,7 +117,7 @@ function form(){
 /* prazo: contagem regressiva; depois do prazo avisa, mas deixa enviar */
 let prazoT=null;
 function prazo(){ const el=$('prazo'); if(!el||!C||!C.at) return; const falta=C.at-Date.now(), quando=C.ate||new Date(C.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  if(falta<=0){ el.innerHTML=`<div class="card" style="border-color:#f87171;background:#fef2f2;color:#991b1b"><b>⏰ O prazo terminou (${esc(quando)}).</b><div style="font-size:13.5px;margin-top:3px">Você ainda pode enviar, mas a farmácia pode já ter fechado o pedido.</div></div>`; clearInterval(prazoT); return; }
+  if(falta<=0){ el.innerHTML=`<div class="card" style="border-color:#f87171;background:#fef2f2;color:#991b1b"><b>⏰ O prazo terminou (${esc(quando)}).</b><div style="font-size:13.5px;margin-top:3px">${C.bl?'A farmácia não está mais recebendo respostas desta cotação. Obrigado!':'Você ainda pode enviar, mas a farmácia pode já ter fechado o pedido.'}</div></div>`; if(C.bl&&$('fim')) $('fim').hidden=true; clearInterval(prazoT); return; }
   const min=Math.ceil(falta/60000), d=Math.floor(min/1440), h=Math.floor(min%1440/60), m=min%60;
   const txt=d?`${d} dia${d>1?'s':''}${h?' e '+h+'h':''}`:h?`${h}h${m?' '+m+'min':''}`:`${m} min`, urg=falta<2*3600e3;
   el.innerHTML=`<div class="card" style="border-color:${urg?'#f59e0b':'#93c5fd'};background:${urg?'#fff7ed':'#eff6ff'};color:${urg?'#92400e':'#1e3a8a'}"><b>⏰ Faltam ${txt}</b> para o prazo <span style="white-space:nowrap">(até ${esc(quando)})</span></div>`; }
@@ -132,7 +136,7 @@ function mascara(el){ const d=el.value.replace(/\D/g,'').replace(/^0+/,'').slice
 function feito(x){ const r=R[x.i]||{}; return !!(r.nt||parseBR(r.p)>0||parseBR(r.ap)>0); }
 function marcar(i){ const x=C.it.find(y=>String(y.i)===String(i)); const el=$('it'+i); if(x&&el) el.classList.toggle('ok',feito(x)); }
 function prog(){ const n=C.it.filter(feito).length; $('prog').textContent=`${n} de ${C.it.length} itens respondidos`; }
-async function concluir(){
+async function concluir(){ if(C.bl&&C.at&&Date.now()>C.at){ prazo(); return; }
   let ok=true, prim=null;
   for(const x of C.it){ const r=R[x.i]||{}, er=$('er'+x.i); let m='';
     const p=parseBR(r.p);
@@ -143,7 +147,7 @@ async function concluir(){
   const n=C.it.filter(feito).length;
   if(!n){ $('saida').innerHTML='<div class="card err">Preencha pelo menos um item.</div>'; return; }
   const it=C.it.map(x=>{ const r=R[x.i]||{}; return [x.i,parseBR(r.p),String(r.lab||'').trim(),r.nt?1:0,r.alt?String(r.an||'').trim():'',r.alt?parseBR(r.ap):0]; }).filter(a=>a[1]>0||a[3]||a[5]>0);
-  const cods=await packPartes({v:1,t:'r',cid:C.cid,cn:C.cn,rid:C.rid,rn:C.rn,rd:C.rd,em:Date.now(),obs:String(R.obs||'').trim(),cp:C.pt||[1,1]},it,'it');
+  const cods=await packPartes({v:1,t:'r',cid:C.cid,cn:C.cn,rid:C.rid,rn:C.rn,rd:C.rd,em:Date.now(),obs:[R.pe?'entrega '+R.pe:'',String(R.pg||'').trim()?'pagamento '+String(R.pg).trim():'',parseBR(R.pm)>0?'pedido mínimo '+brl(parseBR(R.pm)):'',String(R.obs||'').trim()].filter(Boolean).join(' · '),pe:R.pe||'',pg:String(R.pg||'').trim(),pm:parseBR(R.pm),cp:C.pt||[1,1]},it,'it');
   const links=cods.map(c=>base()+'#r'+c), pt=C.pt&&C.pt[1]>1?` (parte ${C.pt[0]} de ${C.pt[1]})`:'';
   const txt=`${C.cn||'Cotação'}${pt} – ${C.rn}${C.rd?' ('+C.rd+')':''}: ${n} de ${C.it.length} itens.\n`+(links.length===1?`Resposta: ${links[0]}`:links.map((l,i)=>`Resposta ${i+1}/${links.length}: ${l}`).join('\n'));
   const wa=`https://wa.me/${String(C.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
